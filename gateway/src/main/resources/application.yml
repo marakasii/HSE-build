@@ -1,0 +1,23 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: gateway
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  datasource:
+    url: jdbc:postgresql://localhost:5432/submissions
+    username: submissions
+    password: submissions
+    hikari:
+      connection-timeout: 3000
+  liquibase:
+    change-log: classpath:db/changelog.sql
+springdoc:
+  override-with-generic-response: false
+  paths-to-match: /submissions/**,/assignments/**
+app:
+  store-url: ${STORE_URL:http://localhost:8081}
+  analyze-url: ${ANALYZE_URL:http://localhost:8082}

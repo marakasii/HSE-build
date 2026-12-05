@@ -1,0 +1,376 @@
+{
+  "info": {
+    "name": "ВышBuild · Сдачи и отчёты",
+    "description": "Сначала запустите docker compose up --wait. Для загрузок выберите файлы из examples/ или задайте корень репозитория в Settings → General → Working directory. Запросы сохраняют ID сдач в переменных коллекции и используют их в следующих запросах.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignmentId",
+      "value": "demo-java"
+    },
+    {
+      "key": "passedId",
+      "value": ""
+    },
+    {
+      "key": "failedId",
+      "value": ""
+    },
+    {
+      "key": "passedAnalyzedAt",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Сдать Java-файл",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/submissions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submissions"
+          ]
+        },
+        "description": "Если Postman просит выбрать локальный файл, укажите examples/Main.java.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Анна Смирнова",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/Main.java"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "    const report = pm.response.json();",
+              "    pm.test('Сдача прошла', () => {",
+              "        pm.expect(report.status).to.eql('PASSED');",
+              "        pm.expect(report.successful).to.eql(true);",
+              "        pm.expect(report.log).to.be.a('array').that.is.not.empty;",
+              "    });",
+              "    pm.collectionVariables.set('passedId', report.submission.id);",
+              "    pm.collectionVariables.set('passedAnalyzedAt', report.analyzedAt);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Сдать ZIP только с README",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/submissions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submissions"
+          ]
+        },
+        "description": "Используйте examples/readme-only.zip. HTTP 201 означает, что отчёт и артефакт созданы.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Иван Петров",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/readme-only.zip"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "    const report = pm.response.json();",
+              "    pm.test('Сдача сохранена, проверка не пройдена', () => {",
+              "        pm.expect(report.status).to.eql('FAILED');",
+              "        pm.expect(report.successful).to.eql(false);",
+              "        pm.expect(report.log).to.be.a('array').that.is.not.empty;",
+              "    });",
+              "    pm.collectionVariables.set('failedId', report.submission.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Отчёт по одной сдаче",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/submissions/{{failedId}}/report",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submissions",
+            "{{failedId}}",
+            "report"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    const report = pm.response.json();",
+              "    pm.test('Получен сохранённый красный отчёт', () => {",
+              "        pm.expect(report.submission.id).to.eql(pm.collectionVariables.get('failedId'));",
+              "        pm.expect(report.status).to.eql('FAILED');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Сводка по заданию",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/assignments/{{assignmentId}}/reports",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "assignments",
+            "{{assignmentId}}",
+            "reports"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    const data = pm.response.json();",
+              "    pm.test('Сводка и обе сдачи', () => {",
+              "        pm.expect(data.summary.passed).to.be.at.least(1);",
+              "        pm.expect(data.summary.failed).to.be.at.least(1);",
+              "        pm.expect(data.summary.total).to.eql(data.reports.length);",
+              "        const ids = data.reports.map(report => report.submission.id);",
+              "        pm.expect(ids).to.include(pm.collectionVariables.get('passedId'));",
+              "        pm.expect(ids).to.include(pm.collectionVariables.get('failedId'));",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Скачать сохранённый Java-файл",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/submissions/{{passedId}}/artifact",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submissions",
+            "{{passedId}}",
+            "artifact"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.test('Исходник отдан как вложение', () => {",
+              "        pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
+              "        pm.expect(pm.response.text()).to.include('public class Main');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Повтор анализа возвращает готовый отчёт",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/submissions/{{passedId}}/analysis",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submissions",
+            "{{passedId}}",
+            "analysis"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    const report = pm.response.json();",
+              "    pm.test('ID и время проверки сохраняются', () => {",
+              "        pm.expect(report.submission.id).to.eql(pm.collectionVariables.get('passedId'));",
+              "        pm.expect(report.analyzedAt).to.eql(pm.collectionVariables.get('passedAnalyzedAt'));",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 · Отклонить запрос без файла",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/submissions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submissions"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Демо",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "if (pm.response.code === 400) {",
+              "    pm.test('Понятная ошибка в JSON', () => pm.expect(pm.response.json().code).to.eql('INVALID_REQUEST'));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Запросить неизвестную сдачу",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/submissions/00000000-0000-0000-0000-000000000000/report",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submissions",
+            "00000000-0000-0000-0000-000000000000",
+            "report"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "if (pm.response.code === 404) {",
+              "    pm.test('Сдача не найдена', () => pm.expect(pm.response.json().code).to.eql('SUBMISSION_NOT_FOUND'));",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

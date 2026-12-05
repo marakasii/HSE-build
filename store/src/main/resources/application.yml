@@ -1,0 +1,7 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: store
+app:
+  artifact-directory: ${ARTIFACT_DIRECTORY:./build/artifacts}

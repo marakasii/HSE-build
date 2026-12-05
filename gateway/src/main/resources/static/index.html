@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ВышBuild · Отчёты по сдачам</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/dashboard.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">Выш<span>Build</span></a>
+      <a class="api-link" href="/swagger-ui/index.html">Swagger API ↗</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="intro">
+      <h1>Проверка домашних работ</h1>
+      <p>Загрузите исходник или найдите отчёты по заданию.</p>
+    </div>
+    <div class="layout">
+      <section class="panel upload" aria-labelledby="upload-title">
+        <h2 id="upload-title">Новая сдача</h2>
+        <form id="upload-form">
+          <label for="student">Студент</label>
+          <input id="student" name="student" placeholder="Имя или идентификатор" maxlength="120" required>
+          <label for="upload-assignment">ID задания</label>
+          <input id="upload-assignment" name="assignmentId" maxlength="80" value="demo-java" required>
+          <label for="file">Файл с исходниками</label>
+          <input id="file" name="file" type="file" aria-describedby="file-help" required>
+          <p id="file-help" class="hint">Файл .java или проект .zip, до 5 МиБ.</p>
+          <button class="primary" type="submit">Сдать на проверку</button>
+        </form>
+        <div id="upload-message" class="notice" role="status" hidden></div>
+      </section>
+
+      <section class="panel reports" aria-labelledby="reports-title">
+        <h2 id="reports-title">Отчёты по заданию</h2>
+        <form id="lookup-form">
+          <label for="lookup-assignment">ID задания</label>
+          <div class="search">
+            <input id="lookup-assignment" name="assignmentId" maxlength="80" value="demo-java" required>
+            <button type="submit">Обновить</button>
+          </div>
+        </form>
+        <div id="report-message" class="notice" role="status" hidden></div>
+        <dl id="summary" class="summary" hidden>
+          <div><dt>Всего</dt><dd id="total">0</dd></div>
+          <div class="green"><dt>Прошли</dt><dd id="passed">0</dd></div>
+          <div class="red"><dt>Не прошли</dt><dd id="failed">0</dd></div>
+          <div class="amber"><dt>Ожидают</dt><dd id="pending">0</dd></div>
+        </dl>
+        <div id="report-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <template id="report-template">
+    <details class="report">
+      <summary>
+        <span class="report-heading"><strong class="student"></strong><span class="filename"></span></span>
+        <span class="badge"></span>
+      </summary>
+      <div class="report-content">
+        <dl>
+          <div><dt>Сдача</dt><dd class="submission-id"></dd></div>
+          <div><dt>Загружен</dt><dd class="submitted-at"></dd></div>
+          <div><dt>Проверен</dt><dd class="analyzed-at"></dd></div>
+        </dl>
+        <h3>Лог проверки</h3>
+        <ul class="log"></ul>
+        <div class="actions">
+          <a class="artifact-link">Скачать файл</a>
+          <button class="retry" type="button" hidden>Повторить анализ</button>
+        </div>
+        <div class="retry-message notice" role="status" hidden></div>
+      </div>
+    </details>
+  </template>
+</body>
+</html>
